@@ -1,5 +1,4 @@
 # ML_PROJECT-HEALTH_INSAURANCE_PLAN-COST_PREDICTOR
-https://mlproject-healthinsauranceplan-costpredictor-nishu-om.streamlit.app/
 Health insurance prediction project
 
 An interactive web app that predicts personalized **health insurance premiums** based on user inputs such as age, BMI, smoking status, and medical history. Built using **XGBoost** and deployed via **Streamlit**, it enables real-time, explainable premium predictions with model segmentation by age group.
