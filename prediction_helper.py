@@ -1,123 +1,151 @@
-import pandas as pd
+from pathlib import Path
+
 import joblib
+import pandas as pd
 
-model_young = joblib.load("artifacts/model_young.joblib")
-model_old = joblib.load("artifacts/model_old.joblib")
-scaler_young = joblib.load("artifacts/scaler_young.joblib")
-scaler_old = joblib.load("artifacts/scaler_old.joblib")
+ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
+YOUNG_AGE_CUTOFF = 25
 
-############
-# print("Young model feature names:", model_young.feature_names_in_)
-# print("Old model feature names:", model_old.feature_names_in_)
-##########
+EXPECTED_COLUMNS = [
+    "age",
+    "number_of_dependants",
+    "income_lakhs",
+    "genetical_risk",
+    "normalized_risk_score",
+    "insurance_plan_score",
+    "gender_Male",
+    "region_Northwest",
+    "region_Southeast",
+    "region_Southwest",
+    "marital_status_Unmarried",
+    "bmi_category_Obesity",
+    "bmi_category_Overweight",
+    "bmi_category_Underweight",
+    "smoking_status_Occasional",
+    "smoking_status_Regular",
+    "employment_status_Salaried",
+    "employment_status_Self-Employed",
+]
 
-def calculate_normalized_risk(medical_history):
-    risk_scores = {
-        "diabetes": 6,
-        "heart disease": 8,
-        "high blood pressure": 6,
-        "thyroid": 5,
-        "no disease": 0,
-        "none": 0
-    }
-    # Split the medical history into potential two parts and convert to lowercase
-    diseases = medical_history.lower().split(" & ")
+NUMERIC_FIELD_MAP = {
+    "Age": "age",
+    "Number of Dependants": "number_of_dependants",
+    "Income in Lakhs": "income_lakhs",
+    "Genetical Risk": "genetical_risk",
+}
 
-    # Calculate the total risk score by summing the risk scores for each part
-    total_risk_score = sum(risk_scores.get(disease, 0) for disease in diseases)  # Default to 0 if disease not found
+ONE_HOT_FIELD_MAP = {
+    "Gender": {"Male": "gender_Male"},
+    "Region": {
+        "Northwest": "region_Northwest",
+        "Southeast": "region_Southeast",
+        "Southwest": "region_Southwest",
+    },
+    "Marital Status": {"Unmarried": "marital_status_Unmarried"},
+    "BMI Category": {
+        "Obesity": "bmi_category_Obesity",
+        "Overweight": "bmi_category_Overweight",
+        "Underweight": "bmi_category_Underweight",
+    },
+    "Smoking Status": {
+        "Occasional": "smoking_status_Occasional",
+        "Regular": "smoking_status_Regular",
+    },
+    "Employment Status": {
+        "Salaried": "employment_status_Salaried",
+        "Self-Employed": "employment_status_Self-Employed",
+    },
+}
 
-    max_score = 14 # risk score for heart disease (8) + second max risk score (6) for diabetes or high blood pressure
-    min_score = 0  # Since the minimum score is always 0
+INSURANCE_PLAN_ENCODING = {"Bronze": 1, "Silver": 2, "Gold": 3}
 
-    # Normalize the total risk score
-    normalized_risk_score = (total_risk_score - min_score) / (max_score - min_score)
+RISK_SCORES = {
+    "diabetes": 6,
+    "heart disease": 8,
+    "high blood pressure": 6,
+    "thyroid": 5,
+    "no disease": 0,
+    "none": 0,
+}
+MAX_RISK_SCORE = 14
 
-    return normalized_risk_score
 
-def preprocess_input(input_dict):
-    # Define the expected columns and initialize the DataFrame with zeros
-    expected_columns = [
-        'age', 'number_of_dependants', 'income_lakhs','genetical_risk', 'normalized_risk_score', 'insurance_plan_score',
-        'gender_Male', 'region_Northwest', 'region_Southeast', 'region_Southwest', 'marital_status_Unmarried',
-        'bmi_category_Obesity', 'bmi_category_Overweight', 'bmi_category_Underweight', 'smoking_status_Occasional',
-        'smoking_status_Regular', 'employment_status_Salaried', 'employment_status_Self-Employed'
-    ]
+_ARTIFACT_CACHE = {}
 
-    insurance_plan_encoding = {'Bronze': 1, 'Silver': 2, 'Gold': 3}
 
-    df = pd.DataFrame(0, columns=expected_columns, index=[0])
-    # df.fillna(0, inplace=True)
+def _get_age_segment(age: float) -> str:
+    """Return the model segment name ('young' or 'old') for the given age."""
+    return "young" if age <= YOUNG_AGE_CUTOFF else "old"
 
-    # Manually assign values for each categorical input based on input_dict
+
+def _load_artifact(kind: str, segment: str):
+    """Load an artifact ('scaler' or 'model') for an age segment on first use."""
+    key = (kind, segment)
+    if key not in _ARTIFACT_CACHE:
+        _ARTIFACT_CACHE[key] = joblib.load(ARTIFACTS_DIR / f"{kind}_{segment}.joblib")
+    return _ARTIFACT_CACHE[key]
+
+
+def _load_scaler(segment: str) -> dict:
+    """Return the scaler bundle for an age segment."""
+    return _load_artifact("scaler", segment)
+
+
+def _load_model(segment: str):
+    """Return the trained model for an age segment."""
+    return _load_artifact("model", segment)
+
+
+def calculate_normalized_risk(medical_history: str) -> float:
+    """Compute a normalized [0, 1] medical risk score from up to two conditions."""
+    diseases = [part.strip() for part in medical_history.lower().split(" & ")]
+    total_risk_score = sum(RISK_SCORES.get(disease, 0) for disease in diseases)
+    return total_risk_score / MAX_RISK_SCORE
+
+
+def preprocess_input(input_dict: dict) -> pd.DataFrame:
+    """Encode and scale raw user inputs into the 18-column model feature DataFrame."""
+    df = pd.DataFrame(0.0, columns=EXPECTED_COLUMNS, index=[0])
+
     for key, value in input_dict.items():
-        if key == 'Gender' and value == 'Male':
-            df['gender_Male'] = 1
-        elif key == 'Region':
-            if value == 'Northwest':
-                df['region_Northwest'] = 1
-            elif value == 'Southeast':
-                df['region_Southeast'] = 1
-            elif value == 'Southwest':
-                df['region_Southwest'] = 1
-        elif key == 'Marital Status' and value == 'Unmarried':
-            df['marital_status_Unmarried'] = 1
-        elif key == 'BMI Category':
-            if value == 'Obesity':
-                df['bmi_category_Obesity'] = 1
-            elif value == 'Overweight':
-                df['bmi_category_Overweight'] = 1
-            elif value == 'Underweight':
-                df['bmi_category_Underweight'] = 1
-        elif key == 'Smoking Status':
-            if value == 'Occasional':
-                df['smoking_status_Occasional'] = 1
-            elif value == 'Regular':
-                df['smoking_status_Regular'] = 1
-        elif key == 'Employment Status':
-            if value == 'Salaried':
-                df['employment_status_Salaried'] = 1
-            elif value == 'Self-Employed':
-                df['employment_status_Self-Employed'] = 1
-        elif key == 'Insurance Plan':  # Correct key usage with case sensitivity
-            df['insurance_plan_score'] = insurance_plan_encoding.get(value, 1)
-        elif key == 'Age':  # Correct key usage with case sensitivity
-            df['age'] = value
-        elif key == 'Number of Dependants':  # Correct key usage with case sensitivity
-            df['number_of_dependants'] = value
-        elif key == 'Income in Lakhs':  # Correct key usage with case sensitivity
-            df['income_lakhs'] = value
-        elif key == "Genetical Risk":
-            df['genetical_risk'] = value
+        if key in NUMERIC_FIELD_MAP:
+            df[NUMERIC_FIELD_MAP[key]] = value
+        elif key == "Insurance Plan":
+            df["insurance_plan_score"] = INSURANCE_PLAN_ENCODING.get(value, 1)
+        elif key in ONE_HOT_FIELD_MAP:
+            target_col = ONE_HOT_FIELD_MAP[key].get(value)
+            if target_col:
+                df[target_col] = 1.0
 
-    # Assuming the 'normalized_risk_score' needs to be calculated based on the 'age'
-    df['normalized_risk_score'] = calculate_normalized_risk(input_dict['Medical History'])
-    df = handle_scaling(input_dict['Age'], df)
+    df["normalized_risk_score"] = calculate_normalized_risk(input_dict["Medical History"])
+    return handle_scaling(input_dict["Age"], df)
 
-    return df
 
-def handle_scaling(age, df):
-    # scale age and income_lakhs column
-    if age <= 25:
-        scaler_object = scaler_young
-    else:
-        scaler_object = scaler_old
+def handle_scaling(age: float, df: pd.DataFrame) -> pd.DataFrame:
+    """Scale numeric features using the segment-specific MinMaxScaler."""
+    scaler_object = _load_scaler(_get_age_segment(age))
+    cols_to_scale = scaler_object["cols_to_scale"]
+    scaler = scaler_object["scaler"]
 
-    cols_to_scale = scaler_object['cols_to_scale']
-    scaler = scaler_object['scaler']
-
-    df['income_level_score'] = None # since scaler object expects income_level_score supply it. This will have no impact on anything
+    # Saved scaler expects 'income_level_score'; supply a placeholder and drop it afterward.
+    df["income_level_score"] = None
     df[cols_to_scale] = scaler.transform(df[cols_to_scale])
-
-    df.drop('income_level_score', axis='columns', inplace=True)
+    df.drop("income_level_score", axis="columns", inplace=True)
 
     return df
 
-def predict(input_dict):
+
+def predict(input_dict: dict) -> int:
+    """Predict the annual health insurance cost for a single user input dictionary."""
     input_df = preprocess_input(input_dict)
+    model = _load_model(_get_age_segment(input_dict["Age"]))
+    if getattr(type(model), "__module__", "").startswith("xgboost."):
+        # pandas 3.x changed DataFrame.__module__ to 'pandas', bypassing xgboost 3.1's
+        # DataFrame check; pass explicit feature_names via DMatrix so validation still runs.
+        import xgboost as xgb
 
-    if input_dict['Age'] <= 25:
-        prediction = model_young.predict(input_df)
+        dmatrix = xgb.DMatrix(input_df.to_numpy(), feature_names=list(input_df.columns))
+        prediction = model.get_booster().predict(dmatrix)
     else:
-        prediction = model_old.predict(input_df)
-
+        prediction = model.predict(input_df)
     return int(prediction[0])

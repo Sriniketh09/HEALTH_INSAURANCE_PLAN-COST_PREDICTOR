@@ -38,8 +38,8 @@ This project demonstrates the power of **machine learning for personalized prici
 2. The **Streamlit UI** captures the inputs and passes them to `prediction_helper.py`.
 3. Data is **preprocessed and scaled** using appropriate models.
 4. The prediction model is selected based on the user's age:
-   - If **Age ≤ 25** → Uses `model_young.joblib`
-   - If **Age > 25** → Uses `model_rest.joblib`
+   - If **Age ≤ 25** → Uses `model_young.joblib` and `scaler_young.joblib`
+   - If **Age > 25** → Uses `model_old.joblib` and `scaler_old.joblib`
 5. The predicted insurance premium is displayed.
 
 ---
@@ -78,20 +78,17 @@ Below are key insights and visualizations derived during model development. Thes
 ## File Structure
 ```
 ├── main.py                         # Streamlit web app for user input and prediction
-├── prediction_helper.py             # Helper functions for preprocessing and prediction
-├── requirements.txt                 # Dependencies required to run the project
-├── artifacts/                       # Folder containing trained models and scalers
+├── prediction_helper.py            # Helper functions for preprocessing and prediction
+├── requirements.txt                # Dependencies required to run the project
+├── artifacts/                      # Folder containing trained models and scalers
 │   ├── model_young.joblib
-│   ├── model_rest.joblib
+│   ├── model_old.joblib
 │   ├── scaler_young.joblib
-│   ├── scaler_rest.joblib
-├── Notebooks/                       # Jupyter Notebooks for model training and analysis
-│   ├── data_segmentation.ipynb
-│   ├── ml_premium_prediction.ipynb
-│   ├── ml_premium_prediction_rest.ipynb
-│   ├── ml_premium_prediction_rest_with_gr.ipynb
-│   ├── ml_premium_prediction_young.ipynb
-│   ├── ml_premium_prediction_young_with_gr.ipynb
+│   ├── scaler_old.joblib
+│   └── requirements.txt
+├── assets/                         # Demo images and exploratory visualizations
+└── tests/                          # Unit tests for preprocessing and routing
+    └── test_prediction_helper.py
 ```
 
 ---
@@ -104,9 +101,9 @@ Below are key insights and visualizations derived during model development. Thes
     ```
 2. Create a virtual environment (optional but recommended):
     ```bash
-    python -m venv venv
-    source venv/bin/activate  # For macOS/Linux
-    venv\Scripts\activate  # For Windows
+    python -m venv .venv
+    source .venv/bin/activate          # macOS/Linux
+    .\.venv\Scripts\Activate.ps1       # Windows PowerShell
     ```
 3. Install dependencies:
     ```bash
@@ -119,6 +116,12 @@ Below are key insights and visualizations derived during model development. Thes
 To start the **Streamlit** web application locally, run:
 ```bash
 streamlit run main.py
+```
+
+## Running Tests
+To run the unit tests, run:
+```bash
+python -m unittest discover -s tests -v
 ```
 ---
 

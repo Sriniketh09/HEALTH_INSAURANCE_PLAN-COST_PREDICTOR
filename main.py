@@ -123,19 +123,6 @@ st.markdown("""
         font-weight: 600;
     }
     
-    /* Glassmorphism Form Container */
-    .glass-container {
-        background: rgba(255, 255, 255, 0.85);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-radius: 28px;
-        padding: 3rem 2.5rem;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        margin-bottom: 2rem;
-        animation: fadeIn 1s ease-out;
-    }
-    
     /* Section Headers */
     .section-header {
         font-size: 1.3rem;
@@ -181,7 +168,8 @@ st.markdown("""
         padding: 1rem 1.25rem !important;
         font-size: 1rem !important;
         font-weight: 500 !important;
-        color: #2d3748 !important;
+        color: #1a202c !important;
+        -webkit-text-fill-color: #1a202c !important;
         background: rgba(255, 255, 255, 0.95) !important;
         transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
@@ -202,7 +190,7 @@ st.markdown("""
         background: rgba(255, 255, 255, 1) !important;
     }
     
-    /* CONSISTENT Select Box Styling */
+    /* CONSISTENT Select Box Styling (BaseWeb select in Streamlit) */
     .stSelectbox > div > div {
         border: 2px solid #e2e8f0 !important;
         border-radius: 14px !important;
@@ -224,13 +212,65 @@ st.markdown("""
         transform: translateY(-2px) !important;
         background: rgba(255, 255, 255, 1) !important;
     }
-    
-    .stSelectbox select {
-        padding: 1rem 1.25rem !important;
+
+    .stSelectbox [data-baseweb="select"] > div {
+        background: transparent !important;
+        border: none !important;
+        min-height: 48px !important;
+        padding: 0.25rem 0.5rem !important;
+    }
+
+    /* Streamlit 1.68+ React Aria Selectbox + BaseWeb fallback */
+    .stSelectbox input,
+    .stSelectbox input::placeholder,
+    .stSelectbox [data-baseweb="select"],
+    .stSelectbox [data-baseweb="select"] span,
+    .stSelectbox [data-baseweb="select"] div,
+    .stSelectbox [data-baseweb="select"] input {
+        color: #1a202c !important;
+        -webkit-text-fill-color: #1a202c !important;
+        opacity: 1 !important;
         font-size: 1rem !important;
         font-weight: 500 !important;
-        color: #2d3748 !important;
+    }
+
+    .stSelectbox input {
+        padding: 0.85rem 1rem !important;
         background: transparent !important;
+    }
+
+    .stSelectbox button,
+    .stSelectbox button svg {
+        color: #2d3748 !important;
+        fill: #2d3748 !important;
+    }
+
+    /* Dropdown popover menu contrast (Streamlit 1.68+ VirtualDropdown & BaseWeb popover) */
+    [data-testid="stSelectboxVirtualDropdown"],
+    [data-baseweb="popover"] [role="listbox"],
+    [data-baseweb="menu"] {
+        background-color: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+    }
+
+    [data-testid="stSelectboxVirtualDropdown"] [role="option"],
+    [data-testid="stSelectboxVirtualDropdown"] [data-item-hl],
+    [data-baseweb="popover"] [role="option"] {
+        color: #1a202c !important;
+        -webkit-text-fill-color: #1a202c !important;
+        background-color: #ffffff !important;
+        font-weight: 500 !important;
+    }
+
+    [data-testid="stSelectboxVirtualDropdown"] [role="option"][data-hovered] [data-item-hl],
+    [data-testid="stSelectboxVirtualDropdown"] [role="option"][data-focused] [data-item-hl],
+    [data-testid="stSelectboxVirtualDropdown"] [role="option"][aria-selected="true"] [data-item-hl],
+    [data-baseweb="popover"] [role="option"]:hover,
+    [data-baseweb="popover"] [aria-selected="true"] {
+        background-color: #edf2ff !important;
+        color: #4c51bf !important;
+        -webkit-text-fill-color: #4c51bf !important;
     }
     
     /* Number input buttons with hover */
@@ -554,10 +594,7 @@ with col4:
         </div>
     """, unsafe_allow_html=True)
 
-st.markdown("<div style='margin: 3rem 0;'></div>", unsafe_allow_html=True)
-
-# Glassmorphism Form Container
-st.markdown('<div class="glass-container">', unsafe_allow_html=True)
+st.markdown("<div style='margin: 2rem 0;'></div>", unsafe_allow_html=True)
 
 categorical_options = {
     'Gender': ['Male', 'Female'],
@@ -652,12 +689,10 @@ with col2:
             st.markdown(f"""
                 <div class="result-card">
                     <div class="result-label">Your Estimated Health Insurance Cost</div>
-                    <div class="result-amount">₹{prediction}</div>
+                    <div class="result-amount">₹{prediction:,}</div>
                     <div class="result-note">✓ Calculated using AI-powered analysis</div>
                 </div>
             """, unsafe_allow_html=True)
-
-st.markdown('</div>', unsafe_allow_html=True)
 
 # Footer
 st.markdown("""
@@ -669,89 +704,3 @@ st.markdown("""
         </p>
     </div>
 """, unsafe_allow_html=True)
-
-
-
-
-
-
-
-
-
-###########################################################################
-# import streamlit as st
-# from prediction_helper import predict
-
-# # Define the page layout
-# st.title('Health Insurance Cost Predictor')
-
-# categorical_options = {
-#     'Gender': ['Male', 'Female'],
-#     'Marital Status': ['Unmarried', 'Married'],
-#     'BMI Category': ['Normal', 'Obesity', 'Overweight', 'Underweight'],
-#     'Smoking Status': ['No Smoking', 'Regular', 'Occasional'],
-#     'Employment Status': ['Salaried', 'Self-Employed', 'Freelancer', ''],
-#     'Region': ['Northwest', 'Southeast', 'Northeast', 'Southwest'],
-#     'Medical History': [
-#         'No Disease', 'Diabetes', 'High blood pressure', 'Diabetes & High blood pressure',
-#         'Thyroid', 'Heart disease', 'High blood pressure & Heart disease', 'Diabetes & Thyroid',
-#         'Diabetes & Heart disease'
-#     ],
-#     'Insurance Plan': ['Bronze', 'Silver', 'Gold']
-# }
-
-# # Create four rows of three columns each
-# row1 = st.columns(3)
-# row2 = st.columns(3)
-# row3 = st.columns(3)
-# row4 = st.columns(3)
-
-# # Assign inputs to the grid
-# with row1[0]:
-#     age = st.number_input('Age', min_value=18, step=1, max_value=100)
-# with row1[1]:
-#     number_of_dependants = st.number_input('Number of Dependants', min_value=0, step=1, max_value=20)
-# with row1[2]:
-#     income_lakhs = st.number_input('Income in Lakhs', step=1, min_value=0, max_value=200)
-
-# with row2[0]:
-#     genetical_risk = st.number_input('Genetical Risk', step=1, min_value=0, max_value=5)
-# with row2[1]:
-#     insurance_plan = st.selectbox('Insurance Plan', categorical_options['Insurance Plan'])
-# with row2[2]:
-#     employment_status = st.selectbox('Employment Status', categorical_options['Employment Status'])
-
-# with row3[0]:
-#     gender = st.selectbox('Gender', categorical_options['Gender'])
-# with row3[1]:
-#     marital_status = st.selectbox('Marital Status', categorical_options['Marital Status'])
-# with row3[2]:
-#     bmi_category = st.selectbox('BMI Category', categorical_options['BMI Category'])
-
-# with row4[0]:
-#     smoking_status = st.selectbox('Smoking Status', categorical_options['Smoking Status'])
-# with row4[1]:
-#     region = st.selectbox('Region', categorical_options['Region'])
-# with row4[2]:
-#     medical_history = st.selectbox('Medical History', categorical_options['Medical History'])
-
-# # Create a dictionary for input values
-# input_dict = {
-#     'Age': age,
-#     'Number of Dependants': number_of_dependants,
-#     'Income in Lakhs': income_lakhs,
-#     'Genetical Risk': genetical_risk,
-#     'Insurance Plan': insurance_plan,
-#     'Employment Status': employment_status,
-#     'Gender': gender,
-#     'Marital Status': marital_status,
-#     'BMI Category': bmi_category,
-#     'Smoking Status': smoking_status,
-#     'Region': region,
-#     'Medical History': medical_history
-# }
-
-# # Button to make prediction
-# if st.button('Predict'):
-#     prediction = predict(input_dict)
-#     st.success(f'Predicted Health Insurance Cost: {prediction}')
